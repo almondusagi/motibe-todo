@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="モチベToDo">
+<meta name="theme-color" content="#F6F4EF">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>モチベToDo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F6F4EF;--surface:#FFFFFF;--surface2:#FDFBF7;--border:#E8E3DA;
+  --primary:#1C1C2A;--muted:#9A97A0;--accent:#FF5733;--accent-lt:#FFF0EC;
+  --green:#2ECC71;--green-lt:#E8F8EF;--blue:#3B82F6;--blue-lt:#EFF6FF;
+  --purple:#8B5CF6;--coral:#F97316;--coral-lt:#FFF7ED;
+  --red:#EF4444;--red-lt:#FEF2F2;
+  --shadow:0 2px 12px rgba(28,28,42,.08);--shadow-lg:0 8px 32px rgba(28,28,42,.14);
+  --radius:14px;--radius-sm:10px;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)
+}
+html{width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+body{
+  width:100%;position:relative;height:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;
+  background:var(--bg);color:var(--primary);
+  font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased
+}
+button{border:none;background:none;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-family:inherit}
+
+/* LAYOUT */
+#app{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(72px + var(--safe-bottom));overflow-x:hidden}
+
+/* HEADER */
+.app-header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(246,244,239,.95);
+  padding:calc(var(--safe-top) + 12px) 20px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.header-btn{font-size:15px;font-weight:500;color:var(--accent);padding:6px 10px;border-radius:8px;transition:background .15s;min-width:52px}
+.header-btn:active{background:var(--accent-lt)}
+.header-btn.done-btn{color:var(--green)}
+.header-btn.done-btn:active{background:var(--green-lt)}
+.header-title{text-align:center;font-size:16px;font-weight:600;letter-spacing:.02em}
+.header-date{font-size:13px;color:var(--muted);text-align:right;min-width:52px}
+
+/* MAIN */
+.main-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 16px 24px;touch-action:pan-y}
+
+/* CATCHPHRASE */
+.catchphrase{
+  margin:20px 0 16px;text-align:center;padding:20px 16px;
+  background:linear-gradient(135deg,#FF5733 0%,#FF8C00 100%);
+  border-radius:var(--radius);position:relative;overflow:hidden;
+  cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.catchphrase::before{content:'';position:absolute;top:-30%;right:-10%;width:120px;height:120px;background:rgba(255,255,255,.08);border-radius:50%}
+.catchphrase::after{content:'';position:absolute;bottom:-20%;left:5%;width:80px;height:80px;background:rgba(255,255,255,.06);border-radius:50%}
+.catchphrase p{font-size:17px;font-weight:700;color:white;letter-spacing:.03em;line-height:1.6;position:relative;z-index:1;text-shadow:0 1px 4px rgba(0,0,0,.15)}
+.catchphrase .cp-hint{font-size:11px;color:rgba(255,255,255,.6);margin-top:8px;position:relative;z-index:1}
+@keyframes cpFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cp-anim{animation:cpFade .3s ease both}
+
+/* PROGRESS CARD */
+.progress-card{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.progress-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.pts-label{font-size:12px;color:var(--muted);margin-bottom:2px}
+.pts-value{font-size:22px;font-weight:700;color:var(--primary)}
+.pts-max{font-size:13px;color:var(--muted)}
+.rate-badge{background:var(--accent-lt);color:var(--accent);font-size:16px;font-weight:700;padding:4px 12px;border-radius:20px}
+.rate-badge.done{background:var(--green-lt);color:var(--green)}
+.progress-track{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),#FF8C00);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.progress-fill.done{background:linear-gradient(90deg,var(--green),#27AE60)}
+
+/* GROUP SECTION */
+.group-section{margin-bottom:12px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.group-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;gap:8px}
+.group-header:active{background:var(--surface2)}
+.group-header-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.group-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.group-name{font-size:14px;font-weight:600;flex:1;min-width:0}
+.group-progress-mini{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.group-pts-mini{font-size:11px;color:var(--muted)}
+.group-rate-mini{font-size:12px;font-weight:600}
+.group-chevron{color:var(--muted);font-size:12px;transition:transform .2s;flex-shrink:0}
+.group-section.collapsed .group-chevron{transform:rotate(-90deg)}
+.group-mini-bar{height:3px;background:var(--border);overflow:hidden}
+.group-mini-fill{height:100%;transition:width .4s cubic-bezier(.4,0,.2,1);border-radius:2px}
+.group-items{border-top:1px solid var(--border)}
+.group-section.collapsed .group-items{display:none}
+
+/* GROUP COLORS */
+.gc-orange .group-icon{background:#FFF7ED}.gc-blue .group-icon{background:#EFF6FF}
+.gc-coral .group-icon{background:#FFF0EC}.gc-purple .group-icon{background:#F5F3FF}
+.gc-red .group-icon{background:#FFF0F0}
+.gc-orange .group-name,.gc-orange .group-rate-mini{color:var(--coral)}
+.gc-blue .group-name,.gc-blue .group-rate-mini{color:var(--blue)}
+.gc-coral .group-name,.gc-coral .group-rate-mini{color:var(--accent)}
+.gc-purple .group-name,.gc-purple .group-rate-mini{color:var(--purple)}
+.gc-red .group-name,.gc-red .group-rate-mini{color:var(--red)}
+.gc-orange .group-mini-fill{background:var(--coral)}.gc-blue .group-mini-fill{background:var(--blue)}
+.gc-coral .group-mini-fill{background:var(--accent)}.gc-purple .group-mini-fill{background:var(--purple)}
+.gc-red .group-mini-fill{background:var(--red)}
+
+/* TODO ITEM */
+.todo-item{
+  display:flex;align-items:center;gap:12px;padding:14px 16px;
+  border-bottom:1px solid var(--border);transition:background .15s;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;
+  position:relative;touch-action:pan-y
+}
+.todo-item:last-child{border-bottom:none}
+.todo-item:active{background:var(--surface2)}
+.todo-check{
+  width:24px;height:24px;border-radius:50%;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s cubic-bezier(.4,0,.2,1);background:white
+}
+.todo-item.done .todo-check{background:var(--green);border-color:var(--green)}
+.todo-item.negative-item.done .todo-check{background:var(--red);border-color:var(--red)}
+.check-icon{opacity:0;transform:scale(.5);transition:all .2s cubic-bezier(.4,0,.2,1);color:white;font-size:13px}
+.todo-item.done .check-icon{opacity:1;transform:scale(1)}
+.todo-name{flex:1;font-size:15px;color:var(--primary);transition:color .2s;line-height:1.4}
+.todo-item.done .todo-name{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+.todo-pts{font-size:12px;font-weight:700;color:var(--green);opacity:0;transform:translateX(-8px);transition:all .25s cubic-bezier(.4,0,.2,1);flex-shrink:0;white-space:nowrap}
+.todo-item.negative-item .todo-pts{color:var(--red)}
+.todo-item.done .todo-pts{opacity:1;transform:translateX(0)}
+.todo-item.edit-mode{cursor:default}
+.todo-item.edit-mode:active{background:inherit}
+.edit-actions{display:none;align-items:center;gap:8px;flex-shrink:0}
+.todo-item.edit-mode .edit-actions{display:flex}
+.todo-item.edit-mode .todo-pts{display:none}
+.drag-handle{color:var(--muted);font-size:18px;padding:4px;cursor:grab;touch-action:none}
+.drag-handle:active{cursor:grabbing}
+.edit-btn-sm{font-size:13px;color:var(--accent);padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-weight:500;white-space:nowrap}
+.edit-btn-sm:active{background:var(--accent-lt)}
+.todo-item.dragging{opacity:0;pointer-events:none}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:calc(80px + var(--safe-bottom));right:20px;
+  width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,#FF5733,#FF8C00);color:white;
+  font-size:28px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(255,87,51,.45);z-index:200;
+  transition:transform .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;
+  line-height:1;padding-bottom:1px
+}
+.fab:active{transform:scale(.93);box-shadow:0 2px 8px rgba(255,87,51,.35)}
+
+/* BOTTOM NAV */
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:430px;background:var(--surface);
+  border-top:1px solid var(--border);
+  padding:10px 20px calc(10px + var(--safe-bottom));
+  display:flex;justify-content:space-around;z-index:100
+}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);font-weight:500;padding:6px 20px;border-radius:10px;transition:color .15s,background .15s}
+.nav-btn svg{width:22px;height:22px}
+.nav-btn:active{color:var(--accent);background:var(--accent-lt)}
+
+/* MODALS */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(28,28,42,.5);z-index:500;
+  display:flex;align-items:flex-end;opacity:0;pointer-events:none;
+  transition:opacity .25s;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-sheet{
+  background:var(--surface);border-radius:22px 22px 0 0;
+  width:100%;max-width:430px;margin:0 auto;
+  padding:0 0 calc(24px + var(--safe-bottom));
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+  max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overflow-x:hidden
+}
+.modal-overlay.open .modal-sheet{transform:translateY(0)}
+.modal-drag-indicator{width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{width:30px;height:30px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+.modal-close:active{background:var(--muted);color:white}
+.modal-body{padding:20px}
+.modal-hint{font-size:13px;color:var(--muted);background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:20px;line-height:1.6;border-left:3px solid var(--accent)}
+
+/* FORM */
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.form-input{width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;background:var(--surface2);color:var(--primary);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.form-input:focus{border-color:var(--accent);background:white}
+.radio-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radio-option{display:none}
+.radio-label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;font-size:14px;font-weight:500;text-align:center;background:var(--surface2);-webkit-tap-highlight-color:transparent}
+.radio-label .radio-emoji{font-size:20px}
+.radio-option:checked + .radio-label{border-color:var(--accent);background:var(--accent-lt);color:var(--accent)}
+#addPolarity-negative:checked + .radio-label,
+#editPolarity-negative:checked + .radio-label{border-color:var(--red);background:var(--red-lt);color:var(--red)}
+.btn-primary{width:100%;padding:16px;background:linear-gradient(135deg,#FF5733,#FF8C00);color:white;font-size:16px;font-weight:700;border-radius:var(--radius-sm);transition:opacity .15s,transform .1s;letter-spacing:.02em}
+.btn-primary:active{opacity:.85;transform:scale(.98)}
+.btn-danger{width:100%;padding:14px;background:#FEF2F2;color:var(--red);font-size:15px;font-weight:600;border-radius:var(--radius-sm);margin-top:8px;transition:background .15s}
+.btn-danger:active{background:#FEE2E2}
+
+/* RESULT */
+.result-card{background:linear-gradient(135deg,#FF5733 0%,#FF8C00 100%);border-radius:var(--radius);padding:24px;margin-bottom:20px;text-align:center;color:white}
+.result-date{font-size:13px;opacity:.8;margin-bottom:4px}
+.result-pts-big{font-size:48px;font-weight:800;line-height:1}
+.result-pts-unit{font-size:18px;font-weight:400;margin-left:2px}
+.result-rate{font-size:18px;margin-top:6px;opacity:.9}
+.result-emoji{font-size:36px;margin-bottom:8px;display:block}
+.result-items{margin-top:16px}
+.result-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:8px;font-size:14px;background:var(--bg)}
+.result-item.done-item{background:var(--green-lt)}
+.result-item.neg-done-item{background:var(--red-lt)}
+.result-item-name{flex:1}
+.result-item-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px}
+.done-badge{background:var(--green);color:white}
+.miss-badge{background:var(--border);color:var(--muted)}
+.neg-badge{background:var(--red);color:white}
+
+/* HISTORY */
+.history-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:var(--radius-sm);margin-bottom:8px;background:var(--surface2);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s;border:1px solid var(--border)}
+.history-item:active{background:var(--bg)}
+.history-date{font-size:14px;font-weight:600}
+.history-rate{font-size:13px;color:var(--muted);margin-top:2px}
+.history-right{text-align:right}
+.history-pts{font-size:16px;font-weight:700}
+.history-bar-wrap{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden}
+.history-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),#FF8C00)}
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-state-icon{font-size:40px;margin-bottom:12px}
+.empty-state-text{font-size:15px;line-height:1.6}
+.back-btn{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:15px;font-weight:500;padding:4px 0}
+.back-btn:active{opacity:.7}
+
+/* CSV */
+.csv-btn-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.csv-action-btn{padding:14px 8px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px solid var(--border);background:var(--surface2);color:var(--primary);transition:background .15s}
+.csv-action-btn:active{background:var(--bg)}
+.csv-icon{font-size:24px}
+.csv-note{font-size:12px;color:var(--muted);line-height:1.7;padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)}
+
+/* CATCHPHRASE EDITOR */
+.cp-list-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.cp-list-item:last-child{border-bottom:none}
+.cp-item-text{flex:1;font-size:14px;line-height:1.5}
+.cp-del-btn{font-size:18px;color:var(--muted);padding:2px 6px;border-radius:6px;flex-shrink:0}
+.cp-del-btn:active{background:var(--red-lt);color:var(--red)}
+.cp-add-row{display:flex;gap:8px;margin-top:16px}
+
+/* MISC */
+.edit-mode-banner{background:var(--accent);color:white;text-align:center;font-size:12px;padding:6px;font-weight:500;letter-spacing:.02em}
+.section-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:20px 4px 8px}
+.section-label.neg-label{color:var(--red)}
+.toast{position:fixed;bottom:calc(90px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--primary);color:white;font-size:13px;padding:10px 20px;border-radius:20px;opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);z-index:600;white-space:nowrap;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.pop-anim{animation:pop .25s cubic-bezier(.4,0,.2,1)}
+@keyframes slideInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.slide-in{animation:slideInUp .3s cubic-bezier(.4,0,.2,1) both}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="editBanner" class="edit-mode-banner" style="display:none">✏️ 編集モード — 長押しで並べ替え（同じグループ内のみ）</div>
+  <header class="app-header">
+    <button id="editBtn" class="header-btn">編集</button>
+    <div class="header-title">今日のToDo</div>
+    <div id="headerDate" class="header-date"></div>
+  </header>
+  <main class="main-content">
+    <div class="catchphrase" id="catchphraseCard">
+      <p id="catchphraseText"></p>
+      <div class="cp-hint">タップで切替 · 長押しで編集</div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-header">
+        <div>
+          <div class="pts-label">今日の達成ポイント</div>
+          <div><span id="totalPts" class="pts-value">0</span><span id="totalMaxPts" class="pts-max"> / 0 pt</span></div>
+        </div>
+        <div id="totalRateBadge" class="rate-badge">0%</div>
+      </div>
+      <div class="progress-track"><div id="overallProgressFill" class="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="section-label">毎日ToDo</div>
+    <div id="section-毎日-行動" class="group-section gc-orange"></div>
+    <div id="section-毎日-思考" class="group-section gc-blue"></div>
+    <div class="section-label">なるべくToDo</div>
+    <div id="section-なるべく-行動" class="group-section gc-coral"></div>
+    <div id="section-なるべく-思考" class="group-section gc-purple"></div>
+    <div class="section-label neg-label" id="negSectionLabel" style="display:none">反省ToDo</div>
+    <div id="section-反省-行動" class="group-section gc-red" style="display:none"></div>
+    <div id="section-反省-思考" class="group-section gc-red" style="display:none"></div>
+  </main>
+  <nav class="bottom-nav">
+    <button id="historyBtn" class="nav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      </svg><span>振り返り</span>
+    </button>
+    <button id="csvBtn" class="nav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg><span>CSV</span>
+    </button>
+  </nav>
+</div>
+<button id="fabBtn" class="fab">＋</button>
+<div id="toast" class="toast"></div>
+
+<!-- ADD MODAL -->
+<div id="addModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header"><div class="modal-title">ToDo を追加</div><button class="modal-close" onclick="closeModal('addModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-hint">自分の治したいところ、取り組みたいことを登録しよう</div>
+      <div class="form-group">
+        <label class="form-label">カテゴリ</label>
+        <div class="radio-group">
+          <div><input type="radio" name="addPolarity" id="addPolarity-positive" value="positive" class="radio-option" checked><label for="addPolarity-positive" class="radio-label"><span class="radio-emoji">✨</span>ポジティブ</label></div>
+          <div><input type="radio" name="addPolarity" id="addPolarity-negative" value="negative" class="radio-option"><label for="addPolarity-negative" class="radio-label"><span class="radio-emoji">⚠️</span>ネガティブ</label></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">項目名 <span style="color:var(--accent)">*</span></label>
+        <input id="addName" class="form-input" type="text" placeholder="例：朝ごはんを食べる" maxlength="40">
+      </div>
+      <div class="form-group">
+        <label class="form-label">種類</label>
+        <div class="radio-group">
+          <div><input type="radio" name="addType" id="addType-行動" value="行動" class="radio-option" checked><label for="addType-行動" class="radio-label"><span class="radio-emoji">🏃</span>行動系</label></div>
+          <div><input type="radio" name="addType" id="addType-思考" value="思考" class="radio-option"><label for="addType-思考" class="radio-label"><span class="radio-emoji">🧠</span>思考系</label></div>
+        </div>
+      </div>
+      <div class="form-group" id="addFreqGroup">
+        <label class="form-label">頻度</label>
+        <div class="radio-group">
+          <div><input type="radio" name="addFreq" id="addFreq-毎日" value="毎日" class="radio-option" checked><label for="addFreq-毎日" class="radio-label"><span class="radio-emoji">🔄</span>毎日ToDo</label></div>
+          <div><input type="radio" name="addFreq" id="addFreq-なるべく" value="なるべく" class="radio-option"><label for="addFreq-なるべく" class="radio-label"><span class="radio-emoji">⭐</span>なるべく</label></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="submitAdd()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT TODO MODAL -->
+<div id="editTodoModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header"><div class="modal-title">ToDo を編集</div><button class="modal-close" onclick="closeModal('editTodoModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editTodoId">
+      <div class="form-group">
+        <label class="form-label">カテゴリ</label>
+        <div class="radio-group">
+          <div><input type="radio" name="editPolarity" id="editPolarity-positive" value="positive" class="radio-option"><label for="editPolarity-positive" class="radio-label"><span class="radio-emoji">✨</span>ポジティブ</label></div>
+          <div><input type="radio" name="editPolarity" id="editPolarity-negative" value="negative" class="radio-option"><label for="editPolarity-negative" class="radio-label"><span class="radio-emoji">⚠️</span>ネガティブ</label></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">項目名</label><input id="editTodoName" class="form-input" type="text" maxlength="40"></div>
+      <div class="form-group">
+        <label class="form-label">種類</label>
+        <div class="radio-group">
+          <div><input type="radio" name="editType" id="editType-行動" value="行動" class="radio-option"><label for="editType-行動" class="radio-label"><span class="radio-emoji">🏃</span>行動系</label></div>
+          <div><input type="radio" name="editType" id="editType-思考" value="思考" class="radio-option"><label for="editType-思考" class="radio-label"><span class="radio-emoji">🧠</span>思考系</label></div>
+        </div>
+      </div>
+      <div class="form-group" id="editFreqGroup">
+        <label class="form-label">頻度</label>
+        <div class="radio-group">
+          <div><input type="radio" name="editFreq" id="editFreq-毎日" value="毎日" class="radio-option"><label for="editFreq-毎日" class="radio-label"><span class="radio-emoji">🔄</span>毎日ToDo</label></div>
+          <div><input type="radio" name="editFreq" id="editFreq-なるべく" value="なるべく" class="radio-option"><label for="editFreq-なるべく" class="radio-label"><span class="radio-emoji">⭐</span>なるべく</label></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="submitEdit()">保存する</button>
+      <button class="btn-danger" onclick="deleteTodo()">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div id="resultModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header"><div class="modal-title">昨日のリザルト</div><button class="modal-close" onclick="closeModal('resultModal')">✕</button></div>
+    <div class="modal-body" id="resultModalBody"></div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div id="historyModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header" id="historyModalHeader"><div class="modal-title">振り返り</div><button class="modal-close" onclick="closeModal('historyModal')">✕</button></div>
+    <div class="modal-body" id="historyModalBody"></div>
+  </div>
+</div>
+
+<!-- CSV MODAL -->
+<div id="csvModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header"><div class="modal-title">CSV データ</div><button class="modal-close" onclick="closeModal('csvModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="csv-btn-row">
+        <button class="csv-action-btn" onclick="exportCSV()"><span class="csv-icon">📤</span>エクスポート</button>
+        <button class="csv-action-btn" onclick="document.getElementById('csvImportFile').click()"><span class="csv-icon">📥</span>インポート</button>
+      </div>
+      <input type="file" id="csvImportFile" accept=".csv" style="display:none" onchange="importCSV(this)">
+      <div class="csv-note">
+        エクスポート：現在のToDoリストをCSVファイルで保存します。<br>
+        インポート：CSVファイルからToDoリストを読み込みます（現在のデータは上書きされます）。<br>
+        形式：id, name, type, frequency, polarity, completed, order
+      </div>
+      <button class="btn-danger" style="margin-top:16px" onclick="resetToDefault()">データを初期状態にリセット</button>
+    </div>
+  </div>
+</div>
+
+<!-- CATCHPHRASE EDITOR MODAL -->
+<div id="cpModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag-indicator"></div>
+    <div class="modal-header"><div class="modal-title">キャッチフレーズ編集</div><button class="modal-close" onclick="closeModal('cpModal')">✕</button></div>
+    <div class="modal-body">
+      <div id="cpListContainer"></div>
+      <div class="cp-add-row">
+        <input id="cpAddInput" class="form-input" style="flex:1" type="text" placeholder="新しいフレーズを入力..." maxlength="100">
+        <button class="btn-primary" style="width:auto;padding:13px 16px" onclick="cpAddPhrase()">追加</button>
+      </div>
+      <button class="btn-primary" style="margin-top:16px" onclick="cpSave()">完了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════ */
+const KEY_TODOS   = 'motibe_todos';
+const KEY_DATE    = 'motibe_date';
+const KEY_HISTORY = 'motibe_history';
+const KEY_RESULT  = 'motibe_pending_result';
+const KEY_PHRASES = 'motibe_phrases';
+const PT          = 10;
+
+const DEFAULT_PHRASES = [
+  '面倒と思った時が一番やり得',
+  '行動は全てエゴから成っている',
+  '他者への投資は自己への投資',
+  '自分を語れるのは結果のみ',
+  '継続のないところに成長はない',
+  '全力だと思ったらゆとりを持つ',
+  'ナルシストほど幸せである',
+  '全ての事象は、自然と0に帰する波である。つまり"維持"にはコストがかかる。',
+  '他人から自分の最適解は見つからない',
+  '実績は自信の糧となる。語る必要はない。語っても何も与えてくれないのだから。',
+];
+
+/* polarity: 'positive' | 'negative'
+   frequency: '毎日' | 'なるべく' | null (negative = null) */
+const DEFAULT_TODOS = [
+  {id:'d01',name:'アプリを開く',          type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:0},
+  {id:'d02',name:'1分以内に起きる',        type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:1},
+  {id:'d03',name:'筋トレをする',           type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:2},
+  {id:'d04',name:'コップ一杯分飲む',        type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:3},
+  {id:'d05',name:'スキンケアをする',        type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:4},
+  {id:'d06',name:'野菜を摂る',             type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:5},
+  {id:'d07',name:'姿勢を正す',             type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:6},
+  {id:'d08',name:'1銘柄調べる',            type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:7},
+  {id:'d09',name:'相手思いの言葉をかける',  type:'行動',frequency:'毎日',    polarity:'positive',completed:false,order:8},
+  {id:'d10',name:'犬の散歩する',           type:'行動',frequency:'なるべく', polarity:'positive',completed:false,order:0},
+  {id:'d11',name:'ネガティブな思考に気づく',type:'思考',frequency:'なるべく', polarity:'positive',completed:false,order:0},
+  {id:'d12',name:'時間に焦りを感じたら落ち着く',type:'思考',frequency:'なるべく',polarity:'positive',completed:false,order:1},
+  {id:'d13',name:'口悪い言葉',                      type:'行動',frequency:null,polarity:'negative',completed:false,order:0},
+  {id:'d14',name:'ご褒美を優先',                    type:'行動',frequency:null,polarity:'negative',completed:false,order:1},
+  {id:'d15',name:'自分語りをする',                  type:'行動',frequency:null,polarity:'negative',completed:false,order:2},
+  {id:'d16',name:'マイルールを破る',                type:'行動',frequency:null,polarity:'negative',completed:false,order:3},
+  {id:'d17',name:'リアクション前に余計な言葉を挟む',type:'行動',frequency:null,polarity:'negative',completed:false,order:4},
+  {id:'d18',name:'想定外にイライラする',            type:'思考',frequency:null,polarity:'negative',completed:false,order:0},
+];
+
+const POS_GROUPS = [
+  {key:'毎日-行動',    freq:'毎日',    type:'行動',icon:'🏃',label:'毎日 · 行動系',    color:'orange'},
+  {key:'毎日-思考',    freq:'毎日',    type:'思考',icon:'🧠',label:'毎日 · 思考系',    color:'blue'},
+  {key:'なるべく-行動',freq:'なるべく',type:'行動',icon:'⭐',label:'なるべく · 行動系', color:'coral'},
+  {key:'なるべく-思考',freq:'なるべく',type:'思考',icon:'💭',label:'なるべく · 思考系', color:'purple'},
+];
+const NEG_GROUPS = [
+  {key:'反省-行動',freq:null,type:'行動',icon:'⚠️',label:'反省ToDo · 行動系',color:'red'},
+  {key:'反省-思考',freq:null,type:'思考',icon:'💢',label:'反省ToDo · 思考系',color:'red'},
+];
+const ALL_GROUPS = [...POS_GROUPS,...NEG_GROUPS];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let state = {todos:[],editMode:false,collapsedGroups:new Set(),phrases:[],phraseIdx:0};
+
+/* ═══════════════════════════════════════════════
+   STORAGE
+═══════════════════════════════════════════════ */
+function loadState(){
+  try{
+    const s=localStorage.getItem(KEY_TODOS);
+    state.todos=s?JSON.parse(s):DEFAULT_TODOS.map(t=>({...t}));
+    state.todos.forEach(t=>{if(!t.polarity)t.polarity='positive';if(t.polarity==='negative')t.frequency=null;});
+  }catch{state.todos=DEFAULT_TODOS.map(t=>({...t}));}
+  try{
+    const s=localStorage.getItem(KEY_PHRASES);
+    state.phrases=s?JSON.parse(s):[...DEFAULT_PHRASES];
+  }catch{state.phrases=[...DEFAULT_PHRASES];}
+}
+function saveState(){localStorage.setItem(KEY_TODOS,JSON.stringify(state.todos));}
+function savePhrases(){localStorage.setItem(KEY_PHRASES,JSON.stringify(state.phrases));}
+function getHistory(){try{return JSON.parse(localStorage.getItem(KEY_HISTORY)||'[]');}catch{return[];}}
+function saveHistory(h){localStorage.setItem(KEY_HISTORY,JSON.stringify(h));}
+
+/* ═══════════════════════════════════════════════
+   DATE UTILS
+═══════════════════════════════════════════════ */
+function getToday(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function formatDateJP(iso){const d=new Date(iso+'T00:00:00');const w=['日','月','火','水','木','金','土'];return`${d.getMonth()+1}月${d.getDate()}日(${w[d.getDay()]})`;}
+function getTodayDisplay(){const d=new Date();const w=['日','月','火','水','木','金','土'];return`${d.getMonth()+1}/${d.getDate()}(${w[d.getDay()]})`;}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+
+/* ═══════════════════════════════════════════════
+   CATCHPHRASE
+═══════════════════════════════════════════════ */
+function initCatchphrase(){
+  if(!state.phrases.length){document.getElementById('catchphraseText').textContent='';return;}
+  const today=getToday();
+  const seed=parseInt(today.replace(/-/g,''))%state.phrases.length;
+  state.phraseIdx=seed;
+  renderCatchphrase(false);
+}
+function renderCatchphrase(animate){
+  const el=document.getElementById('catchphraseText');
+  if(animate){el.classList.remove('cp-anim');void el.offsetWidth;el.classList.add('cp-anim');}
+  el.textContent=state.phrases[state.phraseIdx]||'';
+}
+function cycleCatchphrase(){
+  if(!state.phrases.length)return;
+  state.phraseIdx=(state.phraseIdx+1)%state.phrases.length;
+  renderCatchphrase(true);
+}
+
+(function setupCp(){
+  const card=document.getElementById('catchphraseCard');
+  let timer=null,moved=false;
+  card.addEventListener('touchstart',()=>{moved=false;timer=setTimeout(openCpEditor,600);},{passive:true});
+  card.addEventListener('touchmove', ()=>{moved=true;clearTimeout(timer);},{passive:true});
+  card.addEventListener('touchend',  ()=>{clearTimeout(timer);if(!moved)cycleCatchphrase();},{passive:true});
+  card.addEventListener('click',cycleCatchphrase);
+  card.addEventListener('contextmenu',e=>{e.preventDefault();openCpEditor();});
+})();
+
+function openCpEditor(){renderCpList();openModal('cpModal');}
+function renderCpList(){
+  const el=document.getElementById('cpListContainer');
+  if(!state.phrases.length){el.innerHTML='<p style="color:var(--muted);font-size:14px;padding:8px 0">フレーズがありません</p>';return;}
+  el.innerHTML=state.phrases.map((p,i)=>`
+    <div class="cp-list-item">
+      <div class="cp-item-text">${escHtml(p)}</div>
+      <button class="cp-del-btn" onclick="cpDeletePhrase(${i})">✕</button>
+    </div>`).join('');
+}
+function cpDeletePhrase(i){
+  state.phrases.splice(i,1);
+  if(state.phraseIdx>=state.phrases.length)state.phraseIdx=Math.max(0,state.phrases.length-1);
+  renderCpList();
+}
+function cpAddPhrase(){
+  const val=document.getElementById('cpAddInput').value.trim();
+  if(!val){showToast('フレーズを入力してください');return;}
+  state.phrases.push(val);
+  document.getElementById('cpAddInput').value='';
+  renderCpList();
+}
+function cpSave(){
+  savePhrases();
+  if(state.phrases.length)renderCatchphrase(true);
+  closeModal('cpModal');
+  showToast('保存しました ✓');
+}
+
+/* ═══════════════════════════════════════════════
+   DAILY RESET
+═══════════════════════════════════════════════ */
+function checkDailyReset(){
+  const stored=localStorage.getItem(KEY_DATE),today=getToday();
+  if(stored&&stored!==today){
+    const result=buildDailyResult(stored);
+    const history=getHistory();
+    const idx=history.findIndex(h=>h.date===stored);
+    if(idx>=0)history[idx]=result;else history.unshift(result);
+    if(history.length>90)history.length=90;
+    saveHistory(history);
+    localStorage.setItem(KEY_RESULT,JSON.stringify(result));
+    state.todos.forEach(t=>t.completed=false);
+    saveState();
+    showNotificationIfAllowed('モチベToDo','今日もToDoをこなして、なりたい自分に近づこう！');
+  }
+  localStorage.setItem(KEY_DATE,today);
+  scheduleMidnightReset();
+}
+function buildDailyResult(date){
+  const groups={};
+  ALL_GROUPS.forEach(g=>{
+    const items=getGroupTodos(g);
+    const done=items.filter(t=>t.completed).length;
+    groups[g.key]={done,total:items.length,rate:items.length?Math.round(done/items.length*100):0};
+  });
+  const p=calcOverallProgress();
+  return{date,pts:p.current,maxPts:p.max,rate:p.rate,groups,
+    items:state.todos.map(t=>({name:t.name,completed:t.completed,type:t.type,frequency:t.frequency,polarity:t.polarity}))};
+}
+function scheduleMidnightReset(){
+  const now=new Date(),next=new Date(now);
+  next.setHours(24,0,5,0);
+  setTimeout(()=>{checkDailyReset();renderAll();},next-now);
+}
+function showPendingResult(){
+  try{const raw=localStorage.getItem(KEY_RESULT);if(!raw)return;
+    const result=JSON.parse(raw);localStorage.removeItem(KEY_RESULT);
+    setTimeout(()=>renderResultModal(result),400);}catch{}
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRESS CALCULATION
+   current = posEarned - negPenalty
+   max     = positiveItems * PT
+   rate    = max>0 ? max(0, current/max*100) : 0
+═══════════════════════════════════════════════ */
+function calcOverallProgress(){
+  const pos=state.todos.filter(t=>t.polarity==='positive');
+  const neg=state.todos.filter(t=>t.polarity==='negative');
+  const max=pos.length*PT;
+  const posEarned=pos.filter(t=>t.completed).length*PT;
+  const negPenalty=neg.filter(t=>t.completed).length*PT;
+  const current=posEarned-negPenalty;
+  const rate=max>0?Math.round(current/max*100):0;
+  return{current,max,posEarned,negPenalty,rate};
+}
+function calcGroupProgress(g){
+  const todos=getGroupTodos(g),total=todos.length,done=todos.filter(t=>t.completed).length;
+  return{total,done,pts:done*PT,max:total*PT,rate:total?Math.round(done/total*100):0};
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════ */
+function renderProgress(){
+  const p=calcOverallProgress();
+  document.getElementById('totalPts').textContent=p.current;
+  document.getElementById('totalMaxPts').textContent=` / ${p.max} pt`;
+  const badge=document.getElementById('totalRateBadge');
+  badge.textContent=`${p.rate}%`;
+  badge.className='rate-badge'+(p.rate>=100?' done':'');
+  const fill=document.getElementById('overallProgressFill');
+  fill.style.width=Math.max(0,Math.min(100,p.rate))+'%';
+  fill.className='progress-fill'+(p.rate>=100?' done':'');
+}
+
+function getGroupTodos(g){
+  const isNeg=g.key.startsWith('反省');
+  return state.todos
+    .filter(t=>t.polarity===(isNeg?'negative':'positive')&&t.type===g.type&&(g.freq===null?true:t.frequency===g.freq))
+    .sort((a,b)=>a.order-b.order);
+}
+
+function renderAllGroups(){
+  POS_GROUPS.forEach(g=>renderGroup(g));
+  const hasNeg=state.todos.some(t=>t.polarity==='negative');
+  document.getElementById('negSectionLabel').style.display=hasNeg?'':'none';
+  NEG_GROUPS.forEach(g=>{
+    const items=getGroupTodos(g);
+    const el=document.getElementById(`section-${g.key}`);
+    el.style.display=items.length?'':'none';
+    if(items.length)renderGroup(g);
+  });
+}
+
+function renderGroup(g){
+  const el=document.getElementById(`section-${g.key}`);if(!el)return;
+  const todos=getGroupTodos(g),p=calcGroupProgress(g),isNeg=g.key.startsWith('反省');
+  const collapsed=state.collapsedGroups.has(g.key);
+  el.className=`group-section gc-${g.color}${collapsed?' collapsed':''}`;
+  const miniPts=isNeg
+    ?`<span class="group-pts-mini">-${p.pts}pt / -${p.max}pt</span>`
+    :`<span class="group-pts-mini">${p.pts}/${p.max}pt</span><span class="group-rate-mini">${p.rate}%</span>`;
+  el.innerHTML=`
+    <div class="group-header" onclick="toggleCollapse('${g.key}')">
+      <div class="group-header-left">
+        <div class="group-icon">${g.icon}</div>
+        <div class="group-name">${g.label}</div>
+      </div>
+      <div class="group-progress-mini">${miniPts}</div>
+      <span class="group-chevron">▾</span>
+    </div>
+    <div class="group-mini-bar"><div class="group-mini-fill" style="width:${p.rate}%"></div></div>
+    <div class="group-items" id="items-${g.key}"></div>`;
+  const itemsEl=document.getElementById(`items-${g.key}`);
+  todos.forEach(todo=>itemsEl.appendChild(createTodoEl(todo,g.key)));
+  if(state.editMode)setupGroupDrag(itemsEl,g.key);
+}
+
+function createTodoEl(todo,groupKey){
+  const isNeg=todo.polarity==='negative';
+  const div=document.createElement('div');
+  div.className=`todo-item${todo.completed?' done':''}${isNeg?' negative-item':''}${state.editMode?' edit-mode':''}`;
+  div.dataset.id=todo.id;div.dataset.group=groupKey;
+  div.innerHTML=`
+    <div class="todo-check"><span class="check-icon">✓</span></div>
+    <div class="todo-name">${escHtml(todo.name)}</div>
+    <div class="todo-pts">${isNeg?'-':'+'}${PT}pt</div>
+    <div class="edit-actions">
+      <span class="drag-handle">⠿</span>
+      <button class="edit-btn-sm" onclick="openEditTodo('${todo.id}')">編集</button>
+    </div>`;
+  if(!state.editMode)div.addEventListener('click',()=>toggleTodo(todo.id,div));
+  return div;
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ═══════════════════════════════════════════════
+   TOGGLE TODO
+═══════════════════════════════════════════════ */
+function toggleTodo(id,el){
+  const todo=state.todos.find(t=>t.id===id);if(!todo)return;
+  todo.completed=!todo.completed;
+  saveState();
+  el.classList.toggle('done',todo.completed);
+  const check=el.querySelector('.todo-check');
+  check.classList.add('pop-anim');
+  check.addEventListener('animationend',()=>check.classList.remove('pop-anim'),{once:true});
+  renderProgress();
+  updateGroupMini(el.dataset.group);
+}
+function updateGroupMini(groupKey){
+  const g=ALL_GROUPS.find(x=>x.key===groupKey);if(!g)return;
+  const isNeg=g.key.startsWith('反省'),p=calcGroupProgress(g);
+  const sec=document.getElementById(`section-${groupKey}`);if(!sec)return;
+  const ptsMini=sec.querySelector('.group-pts-mini');
+  const rateMini=sec.querySelector('.group-rate-mini');
+  const fill=sec.querySelector('.group-mini-fill');
+  if(ptsMini)ptsMini.textContent=isNeg?`-${p.pts}pt / -${p.max}pt`:`${p.pts}/${p.max}pt`;
+  if(rateMini&&!isNeg)rateMini.textContent=`${p.rate}%`;
+  if(fill)fill.style.width=`${p.rate}%`;
+}
+
+/* ═══════════════════════════════════════════════
+   COLLAPSE
+═══════════════════════════════════════════════ */
+function toggleCollapse(key){
+  if(state.collapsedGroups.has(key))state.collapsedGroups.delete(key);else state.collapsedGroups.add(key);
+  const el=document.getElementById(`section-${key}`);
+  if(el)el.classList.toggle('collapsed',state.collapsedGroups.has(key));
+}
+
+/* ═══════════════════════════════════════════════
+   EDIT MODE
+═══════════════════════════════════════════════ */
+function toggleEditMode(){
+  state.editMode=!state.editMode;
+  document.getElementById('editBtn').textContent=state.editMode?'完了':'編集';
+  document.getElementById('editBtn').className=state.editMode?'header-btn done-btn':'header-btn';
+  document.getElementById('editBanner').style.display=state.editMode?'block':'none';
+  document.getElementById('fabBtn').style.display=state.editMode?'none':'flex';
+  renderAllGroups();
+}
+function openEditTodo(id){
+  const todo=state.todos.find(t=>t.id===id);if(!todo)return;
+  document.getElementById('editTodoId').value=id;
+  document.getElementById('editTodoName').value=todo.name;
+  document.querySelector(`input[name="editPolarity"][value="${todo.polarity||'positive'}"]`).checked=true;
+  document.querySelector(`input[name="editType"][value="${todo.type}"]`).checked=true;
+  const fg=document.getElementById('editFreqGroup');
+  if(todo.polarity==='negative'){fg.style.display='none';}
+  else{fg.style.display='';document.querySelector(`input[name="editFreq"][value="${todo.frequency||'毎日'}"]`).checked=true;}
+  openModal('editTodoModal');
+}
+function submitEdit(){
+  const id=document.getElementById('editTodoId').value;
+  const name=document.getElementById('editTodoName').value.trim();
+  if(!name){showToast('項目名を入力してください');return;}
+  const polarity=document.querySelector('input[name="editPolarity"]:checked').value;
+  const type=document.querySelector('input[name="editType"]:checked').value;
+  const freq=polarity==='negative'?null:document.querySelector('input[name="editFreq"]:checked').value;
+  const todo=state.todos.find(t=>t.id===id);if(!todo)return;
+  const oldKey=todo.polarity==='negative'?`反省-${todo.type}`:`${todo.frequency}-${todo.type}`;
+  const newKey=polarity==='negative'?`反省-${type}`:`${freq}-${type}`;
+  if(oldKey!==newKey){const g=ALL_GROUPS.find(x=>x.key===newKey);todo.order=g?getGroupTodos(g).length:0;}
+  todo.name=name;todo.polarity=polarity;todo.type=type;todo.frequency=freq;
+  saveState();closeModal('editTodoModal');renderAll();showToast('保存しました ✓');
+}
+function deleteTodo(){
+  const id=document.getElementById('editTodoId').value;
+  if(!confirm('このToDoを削除しますか？'))return;
+  state.todos=state.todos.filter(t=>t.id!==id);
+  saveState();closeModal('editTodoModal');renderAll();showToast('削除しました');
+}
+
+/* ═══════════════════════════════════════════════
+   ADD TODO
+═══════════════════════════════════════════════ */
+function openAddModal(){
+  document.getElementById('addName').value='';
+  document.getElementById('addPolarity-positive').checked=true;
+  document.getElementById('addType-行動').checked=true;
+  document.getElementById('addFreq-毎日').checked=true;
+  document.getElementById('addFreqGroup').style.display='';
+  openModal('addModal');
+  setTimeout(()=>document.getElementById('addName').focus(),350);
+}
+document.querySelectorAll('input[name="addPolarity"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    document.getElementById('addFreqGroup').style.display=
+      document.querySelector('input[name="addPolarity"]:checked').value==='negative'?'none':'';
+  });
+});
+document.querySelectorAll('input[name="editPolarity"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    document.getElementById('editFreqGroup').style.display=
+      document.querySelector('input[name="editPolarity"]:checked').value==='negative'?'none':'';
+  });
+});
+function submitAdd(){
+  const name=document.getElementById('addName').value.trim();
+  if(!name){showToast('項目名を入力してください');return;}
+  const polarity=document.querySelector('input[name="addPolarity"]:checked').value;
+  const type=document.querySelector('input[name="addType"]:checked').value;
+  const freq=polarity==='negative'?null:document.querySelector('input[name="addFreq"]:checked').value;
+  const gKey=polarity==='negative'?`反省-${type}`:`${freq}-${type}`;
+  const g=ALL_GROUPS.find(x=>x.key===gKey);
+  state.todos.push({id:genId(),name,type,frequency:freq,polarity,completed:false,order:g?getGroupTodos(g).length:0});
+  saveState();closeModal('addModal');renderAll();showToast('追加しました ✓');
+}
+
+/* ═══════════════════════════════════════════════
+   CSV
+═══════════════════════════════════════════════ */
+function exportCSV(){
+  const header='id,name,type,frequency,polarity,completed,order';
+  const rows=state.todos.map(t=>[
+    t.id,`"${String(t.name).replace(/"/g,'""')}"`,t.type,
+    t.frequency||'',t.polarity||'positive',t.completed?'true':'false',t.order
+  ].join(','));
+  const csv=[header,...rows].join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`motibe_todos_${getToday()}.csv`;a.click();
+  URL.revokeObjectURL(url);showToast('CSVをエクスポートしました');
+}
+function importCSV(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      let text=e.target.result;
+      if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+      const lines=text.split(/\r?\n/).filter(l=>l.trim());
+      if(lines.length<2){showToast('データが見つかりません');return;}
+      const parseRow=row=>{
+        const res=[];let cur='',inQ=false;
+        for(let i=0;i<row.length;i++){
+          const ch=row[i];
+          if(ch==='"'){if(inQ&&row[i+1]==='"'){cur+='"';i++;}else{inQ=!inQ;}}
+          else if(ch===','&&!inQ){res.push(cur);cur='';}else cur+=ch;
+        }
+        res.push(cur);return res;
+      };
+      const headers=parseRow(lines[0]);
+      const todos=lines.slice(1).map(line=>{
+        const cols=parseRow(line);const obj={};
+        headers.forEach((h,i)=>obj[h.trim()]=(cols[i]||'').trim());
+        return{
+          id:obj.id||genId(),name:obj.name||'',
+          type:obj.type==='思考'?'思考':'行動',
+          frequency:obj.frequency||null,
+          polarity:obj.polarity==='negative'?'negative':'positive',
+          completed:obj.completed==='true',
+          order:parseInt(obj.order)||0
+        };
+      }).filter(t=>t.name);
+      if(!todos.length){showToast('有効なデータがありません');return;}
+      if(!confirm(`${todos.length}件のToDoをインポートします。\n現在のデータは上書きされます。よろしいですか？`))return;
+      state.todos=todos;saveState();closeModal('csvModal');renderAll();
+      showToast(`${todos.length}件インポートしました ✓`);
+    }catch(err){console.error(err);showToast('CSVの読み込みに失敗しました');}
+    input.value='';
+  };
+  reader.readAsText(file,'UTF-8');
+}
+function resetToDefault(){
+  if(!confirm('現在のデータをすべて消去し、初期設定のデフォルト項目にリセットします。\n※この操作は取り消せません。本当によろしいですか？'))return;
+  localStorage.removeItem(KEY_TODOS);
+  loadState();
+  renderAll();
+  closeModal('csvModal');
+  showToast('初期状態にリセットしました');
+}
+
+/* ═══════════════════════════════════════════════
+   DRAG & DROP
+═══════════════════════════════════════════════ */
+const drag={active:false,el:null,clone:null,startY:0,origTop:0,container:null};
+function setupGroupDrag(container,groupKey){
+  container.querySelectorAll('.drag-handle').forEach(handle=>{
+    const item=handle.closest('.todo-item');if(!item)return;
+    let timer=null;
+    handle.addEventListener('touchstart',e=>{e.stopPropagation();timer=setTimeout(()=>beginDrag(item,e.touches[0].clientY),350);},{passive:true});
+    handle.addEventListener('touchend',()=>clearTimeout(timer));
+    handle.addEventListener('touchmove',()=>clearTimeout(timer));
+  });
+}
+function beginDrag(el,touchY){
+  const rect=el.getBoundingClientRect();
+  drag.active=true;drag.el=el;drag.startY=touchY;drag.origTop=rect.top;
+  drag.container=el.closest('.group-items');
+  drag.clone=el.cloneNode(true);
+  Object.assign(drag.clone.style,{position:'fixed',top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',zIndex:'9999',pointerEvents:'none',opacity:'0.92',boxShadow:'0 8px 28px rgba(0,0,0,0.18)',borderRadius:'10px',background:'var(--surface)',transition:'none'});
+  document.body.appendChild(drag.clone);el.classList.add('dragging');navigator.vibrate?.(30);
+}
+document.addEventListener('touchmove',e=>{
+  if(!drag.active)return;e.preventDefault();
+  const y=e.touches[0].clientY;
+  drag.clone.style.top=(drag.origTop+(y-drag.startY))+'px';
+  reorderDrag(y);
+},{passive:false});
+document.addEventListener('touchend',()=>{
+  if(!drag.active)return;
+  drag.clone.remove();drag.el.classList.remove('dragging');
+  if(drag.container){
+    Array.from(drag.container.querySelectorAll('.todo-item')).forEach((item,idx)=>{
+      const t=state.todos.find(x=>x.id===item.dataset.id);if(t)t.order=idx;
+    });
+    saveState();
+  }
+  drag.active=false;drag.el=null;drag.clone=null;drag.container=null;
+},{passive:true});
+function reorderDrag(y){
+  if(!drag.container)return;
+  const items=Array.from(drag.container.querySelectorAll('.todo-item:not(.dragging)'));
+  let inserted=false;
+  for(const item of items){const r=item.getBoundingClientRect();if(y<r.top+r.height/2){drag.container.insertBefore(drag.el,item);inserted=true;break;}}
+  if(!inserted)drag.container.appendChild(drag.el);
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+function openModal(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.add('open');document.body.style.overflow='hidden';
+  el.addEventListener('click',function h(e){if(e.target===el){closeModal(id);el.removeEventListener('click',h);}});
+}
+function closeModal(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.remove('open');document.body.style.overflow='';
+}
+
+/* ═══════════════════════════════════════════════
+   RESULT MODAL
+═══════════════════════════════════════════════ */
+function renderResultModal(result){
+  const rate=result.rate;
+  const emoji=rate>=80?'🎉':rate>=50?'👏':rate>=20?'💪':'😤';
+  const msg=rate>=80?'すごい！ほぼ完璧です':rate>=50?'よく頑張りました！':rate>=20?'コツコツ続けよう':'また今日から頑張ろう';
+  const itemsHtml=(result.items||[]).map(item=>{
+    const isNeg=item.polarity==='negative';
+    const cls=item.completed?(isNeg?'neg-done-item':'done-item'):'';
+    const badge=item.completed?(isNeg?'<span class="result-item-badge neg-badge">反省</span>':'<span class="result-item-badge done-badge">達成</span>'):'<span class="result-item-badge miss-badge">未達</span>';
+    return`<div class="result-item ${cls}"><span class="result-item-name">${escHtml(item.name)}</span>${badge}</div>`;
+  }).join('');
+  document.getElementById('resultModalBody').innerHTML=`
+    <div class="result-card">
+      <span class="result-emoji">${emoji}</span>
+      <div class="result-date">${formatDateJP(result.date)} の結果</div>
+      <div class="result-pts-big">${result.pts}<span class="result-pts-unit">pt</span></div>
+      <div class="result-rate">達成率 ${result.rate}% — ${msg}</div>
+    </div>
+    <div class="result-items">${itemsHtml}</div>`;
+  openModal('resultModal');
+}
+
+/* ═══════════════════════════════════════════════
+   HISTORY MODAL
+═══════════════════════════════════════════════ */
+function openHistory(){renderHistoryList();openModal('historyModal');}
+function renderHistoryList(){
+  const history=getHistory();
+  document.getElementById('historyModalHeader').innerHTML=`<div class="modal-title">振り返り</div><button class="modal-close" onclick="closeModal('historyModal')">✕</button>`;
+  if(!history.length){
+    document.getElementById('historyModalBody').innerHTML=`<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-text">まだ記録がありません。<br>毎日ToDoをこなすと<br>ここに記録が残ります。</div></div>`;
+    return;
+  }
+  document.getElementById('historyModalBody').innerHTML=history.map(h=>`
+    <div class="history-item slide-in" onclick="openHistoryDetail('${h.date}')">
+      <div>
+        <div class="history-date">${formatDateJP(h.date)}</div>
+        <div class="history-rate">${h.pts}pt / ${h.maxPts}pt</div>
+        <div class="history-bar-wrap"><div class="history-bar-fill" style="width:${h.rate}%"></div></div>
+      </div>
+      <div class="history-right"><div class="history-pts">${h.rate}%</div><span class="history-chevron">›</span></div>
+    </div>`).join('');
+}
+function openHistoryDetail(date){
+  const h=getHistory().find(x=>x.date===date);if(!h)return;
+  document.getElementById('historyModalHeader').innerHTML=`
+    <button class="back-btn" onclick="renderHistoryList()">‹ 戻る</button>
+    <div class="modal-title">${formatDateJP(date)}</div>
+    <button class="modal-close" onclick="closeModal('historyModal')">✕</button>`;
+  const groupRows=ALL_GROUPS.map(g=>{
+    const gd=h.groups?.[g.key];if(!gd||gd.total===0)return'';
+    return`<div class="result-item"><span>${g.icon} ${g.label}</span><span style="font-weight:600">${gd.done}/${gd.total} (${gd.rate}%)</span></div>`;
+  }).join('');
+  const itemsHtml=(h.items||[]).map(item=>{
+    const isNeg=item.polarity==='negative';
+    const cls=item.completed?(isNeg?'neg-done-item':'done-item'):'';
+    const badge=item.completed?(isNeg?'<span class="result-item-badge neg-badge">反省</span>':'<span class="result-item-badge done-badge">達成</span>'):'<span class="result-item-badge miss-badge">未達</span>';
+    return`<div class="result-item ${cls}"><span class="result-item-name">${escHtml(item.name)}</span>${badge}</div>`;
+  }).join('');
+  const emoji=h.rate>=80?'🎉':h.rate>=50?'👏':h.rate>=20?'💪':'😤';
+  document.getElementById('historyModalBody').innerHTML=`
+    <div class="result-card">
+      <span class="result-emoji">${emoji}</span>
+      <div class="result-pts-big">${h.pts}<span class="result-pts-unit">pt</span></div>
+      <div class="result-rate">達成率 ${h.rate}%</div>
+    </div>
+    <div style="margin-bottom:12px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">グループ別</div>
+    ${groupRows}
+    <div style="margin:16px 0 12px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">各項目</div>
+    ${itemsHtml}`;
+}
+
+/* ═══════════════════════════════════════════════
+   NOTIFICATIONS
+═══════════════════════════════════════════════ */
+async function requestNotificationPermission(){if(!('Notification'in window)||Notification.permission!=='default')return;await Notification.requestPermission();}
+function showNotificationIfAllowed(title,body){
+  if(!('Notification'in window)||Notification.permission!=='granted')return;
+  if('serviceWorker'in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,icon:'./icon-192.png'}));
+  else new Notification(title,{body});
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER ALL
+═══════════════════════════════════════════════ */
+function renderAll(){
+  document.getElementById('headerDate').textContent=getTodayDisplay();
+  renderAllGroups();renderProgress();
+}
+
+/* ═══════════════════════════════════════════════
+   EVENTS
+═══════════════════════════════════════════════ */
+document.getElementById('editBtn').addEventListener('click',toggleEditMode);
+document.getElementById('fabBtn').addEventListener('click',openAddModal);
+document.getElementById('historyBtn').addEventListener('click',openHistory);
+document.getElementById('csvBtn').addEventListener('click',()=>openModal('csvModal'));
+document.getElementById('addName').addEventListener('keydown',e=>{if(e.key==='Enter')submitAdd();});
+document.getElementById('editTodoName').addEventListener('keydown',e=>{if(e.key==='Enter')submitEdit();});
+document.getElementById('cpAddInput').addEventListener('keydown',e=>{if(e.key==='Enter')cpAddPhrase();});
+
+/* ═══════════════════════════════════════════════
+   SERVICE WORKER
+═══════════════════════════════════════════════ */
+if('serviceWorker'in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW:',e)));
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+(function init(){
+  loadState();
+  checkDailyReset();
+  initCatchphrase();
+  renderAll();
+  showPendingResult();
+  setTimeout(requestNotificationPermission,3000);
+})();
+</script>
+</body>
+</html>
